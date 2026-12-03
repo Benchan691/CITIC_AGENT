@@ -20,7 +20,7 @@ const DocumentAttachmentSettingsSchema = z.object({
 function apply(ctx) {
 	ctx.inject(["settings"], async (settingsCtx) => {
 		const legacyNamespace = settingsNamespace("soc-agent-markitdown-attachments");
-		const legacy = settingsCtx.settings.register(legacyNamespace, z.any());
+		const legacy = settingsCtx.settings.register(legacyNamespace, z.any().default({}));
 		const current = settingsCtx.settings.register(settingsNamespace(DOCUMENT_ATTACHMENTS_NAMESPACE), DocumentAttachmentSettingsSchema);
 		const descriptors = settingsCtx.settings.describe();
 		const old = descriptors.find((item) => item.ns === legacyNamespace)?.user;

@@ -1,6 +1,34 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Context } from '@deepseek-ai/cordis'
+import { SettingsProvider } from '@deepseek-ai/dsh-settings'
+import { settingsDescribeValueSchema } from '../../../vendor/deepseek-harness/packages/host/apiproxy/src/api/settings.schema.ts'
 import { apply, DOCUMENT_ATTACHMENTS_NAMESPACE } from '../src/index.ts'
+
+test('settings.describe survives a JSON round trip with no saved attachment settings', async (t) => {
+  class EmptySettings extends SettingsProvider {
+    get writable(): boolean { return false }
+    protected async load(): Promise<Record<string, unknown>> { return {} }
+    protected async persist(): Promise<void> { throw new Error('Unexpected settings write') }
+  }
+
+  const ctx = new Context()
+  const provider = await ctx.plugin(EmptySettings)
+  const attachments = await ctx.plugin({ apply })
+  t.after(async () => {
+    await attachments.dispose()
+    await provider.dispose()
+  })
+
+  const response = JSON.parse(JSON.stringify({
+    writable: false,
+    hasDocument: false,
+    namespaces: ctx.settings.describe({ redactSecrets: true }),
+  }))
+  const settings = settingsDescribeValueSchema.parse(response)
+  assert.deepEqual(settings.namespaces.find(row => row.ns === 'soc-agent-markitdown-attachments')?.value, {})
+  assert.equal(settings.namespaces.some(row => row.ns === DOCUMENT_ATTACHMENTS_NAMESPACE), true)
+})
 
 test('saved upload preferences migrate once and obsolete text limits are retired', async () => {
   const legacy = 'soc-agent-markitdown-attachments'

@@ -15,7 +15,8 @@ export function apply(ctx: Context): void {
   ctx.inject(['settings'], async (settingsCtx) => {
     // Compatibility key only: preserve upload preferences from the old reader.
     const legacyNamespace = settingsNamespace('soc-agent-markitdown-attachments')
-    const legacy = settingsCtx.settings.register(legacyNamespace, z.any())
+    // A missing `value` makes the browser reject the whole settings response.
+    const legacy = settingsCtx.settings.register(legacyNamespace, z.any().default({}))
     const current = settingsCtx.settings.register(
       settingsNamespace(DOCUMENT_ATTACHMENTS_NAMESPACE),
       DocumentAttachmentSettingsSchema,
